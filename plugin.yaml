@@ -1,9 +1,6 @@
 name: web-you
-version: 1.1.0
-description: "You.com web search + full-page contents. Requires YDC_API_KEY — get one at https://you.com/platform. Docs: https://you.com/docs/api-reference/search/v1-search."
-author: Ali Naga Saputra
+version: 1.1.1
 kind: backend
-provides_web_providers:
-  - you
-requires_env:
-  - YDC_API_KEY
+provides_web_providers: [you]
+requires_env: [YDC_API_KEY]
+description: "You.com web search + full-page contents (1.1.1 — multiplexed-gateway safe optional base-URL lookup; YDC_API_KEY strictly required)."

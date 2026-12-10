@@ -11,6 +11,18 @@ Provenance: benchmarked 22 Sep 2026 against Perplexity, Tavily and Jina
 (10 search queries + 5 extract URLs, Direct REST) — You.com scored 4.52/5,
 best overall. Decision rationale is recorded in the internal benchmark note.
 
+## v1.1.1 — multiplexed-gateway fix
+
+On a multiplexed gateway (one process serving several profiles), a worker thread has no
+profile secret scope bound: `get_provider_env()` raises `UnscopedSecretError` before its
+`.env` fallback is reached. That broke any base-URL lookup happening off the caller thread.
+
+- `YDC_BASE_URL` now goes through `_optional_env(name, default)`, which catches only the
+  scoped-secret error and degrades to `https://ydc-index.io`. An optional override never
+  fails a call.
+- `YDC_API_KEY` stays **strict** — a scoped miss on the credential still refuses, so a
+  missing key never looks like "no key configured".
+
 ## Install
 
 CLI (any machine with Hermes):

@@ -43,8 +43,35 @@ def _api_key() -> str:
     return (get_provider_env("YDC_API_KEY") or "").strip()
 
 
+try:  # scoped-secret gate: in a multiplexed gateway, worker threads lose the profile scope
+    from agent.secret_scope import UnscopedSecretError as _UnscopedSecretError
+except Exception:  # older builds without the scoped gate — stay permissive
+    _UnscopedSecretError = Exception  # type: ignore[assignment,misc]
+
+_OPTIONAL_ENV_ERRORS: "tuple[type[BaseException], ...]" = (
+    _UnscopedSecretError if isinstance(_UnscopedSecretError, type) else Exception,
+)
+
+
+def _optional_env(name: str, default: str) -> str:
+    """Optional override lookup that never raises.
+
+    `get_provider_env` consults the profile secret scope first; a
+    ThreadPoolExecutor worker in a multiplexed gateway has no scope bound and
+    raises UnscopedSecretError before the .env fallback is reached. A base-URL
+    override is optional by definition, so a scoped miss degrades to the default.
+    Credentials stay strict — see _api_key().
+    """
+    try:
+        val = (get_provider_env(name) or "").strip()
+    except _OPTIONAL_ENV_ERRORS as exc:
+        logger.debug("optional env %s unavailable (%s); using default", name, type(exc).__name__)
+        return default
+    return val or default
+
+
 def _base() -> str:
-    return (get_provider_env("YDC_BASE_URL") or _DEFAULT_BASE_URL).rstrip("/")
+    return _optional_env("YDC_BASE_URL", _DEFAULT_BASE_URL).rstrip("/")
 
 
 def _missing_key_error() -> str:
